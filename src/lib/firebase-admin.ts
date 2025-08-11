@@ -8,17 +8,32 @@ let dbInstance;
 
 try {
   if (getApps().length === 0) {
-    // Try to use service account if available
-    if (process.env.SERVICE_ACCOUNT_JSON) {
-      const serviceAccount = JSON.parse(process.env.SERVICE_ACCOUNT_JSON);
+    // Use individual environment variables to avoid JSON parsing issues
+    if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_PRIVATE_KEY && process.env.FIREBASE_CLIENT_EMAIL) {
+      // Individual environment variables approach
+      const serviceAccount = {
+        type: 'service_account',
+        project_id: process.env.FIREBASE_PROJECT_ID,
+        private_key_id: process.env.FIREBASE_PRIVATE_KEY_ID || '',
+        private_key: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+        client_email: process.env.FIREBASE_CLIENT_EMAIL,
+        client_id: process.env.FIREBASE_CLIENT_ID || '',
+        auth_uri: 'https://accounts.google.com/o/oauth2/auth',
+        token_uri: 'https://oauth2.googleapis.com/token',
+        auth_provider_x509_cert_url: 'https://www.googleapis.com/oauth2/v1/certs',
+        client_x509_cert_url: `https://www.googleapis.com/robot/v1/metadata/x509/${process.env.FIREBASE_CLIENT_EMAIL?.replace('@', '%40')}`,
+        universe_domain: 'googleapis.com'
+      };
+      
       app = initializeApp({
-        credential: cert(serviceAccount),
-        projectId: serviceAccount.project_id,
+        credential: cert(serviceAccount as any),
+        projectId: process.env.FIREBASE_PROJECT_ID,
       });
     } else {
-      // Fallback to default credentials
+      // Development mode or missing credentials - use minimal setup
+      console.warn('Firebase Admin SDK not fully configured, using basic setup');
       app = initializeApp({
-        credential: applicationDefault(),
+        projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'cashflow-plus',
       });
     }
   } else {
@@ -29,7 +44,8 @@ try {
   dbInstance = getFirestore(app);
 } catch (error) {
   console.error('Firebase Admin initialization error:', error);
-  throw new Error('Failed to initialize Firebase Admin SDK');
+  // Don't throw error - continue with degraded functionality
+  console.warn('Continuing without Firebase Admin SDK');
 }
 
 export const db = dbInstance;
