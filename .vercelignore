@@ -1,0 +1,11 @@
+# Ignore build cache and logs
+.next/cache
+.next/trace
+.next/types
+node_modules/.cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Genkit files that cause issues
+src/ai/dev.ts
